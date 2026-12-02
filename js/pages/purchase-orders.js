@@ -1,5 +1,5 @@
 // Purchase orders to suppliers.
-import { sb, q, state, html, raw, block, money, num, date, badge, busy, fail, toast, confirmBox, modal, isManager, isoDate, options } from '../lib.js';
+import { sb, q, state, html, raw, block, money, num, date, badge, busy, fail, toast, confirmBox, modal, isWarehouse, isoDate, options } from '../lib.js';
 import { pickProduct } from '../widgets.js';
 
 export async function render(main, params) {
@@ -8,9 +8,9 @@ export async function render(main, params) {
     .order('created_at', { ascending: false }).limit(200));
   const today = isoDate(new Date());
   main.innerHTML = html`
-    <div class="page-head"><div><h1>Purchase orders</h1></div>
+    <div class="page-head"><div><h1>Orders to suppliers</h1></div>
       <div class="btn-row"><a class="btn" href="#/reorder">Reorder suggestions</a>
-      ${isManager() ? html`<button class="btn primary" data-new>+ New order</button>` : ''}</div></div>
+      ${isWarehouse() ? html`<button class="btn primary" data-new>+ New order</button>` : ''}</div></div>
     <div class="card"><div class="table-wrap">${rows.length ? html`<table>
       <thead><tr><th>Ref</th><th>Supplier</th><th>Created</th><th>Expected</th><th class="num">Value</th><th>Status</th></tr></thead>
       <tbody>${rows.map(r => {
@@ -44,7 +44,7 @@ async function po(main, id) {
     q(sb.from('po_lines').select('*, products(name, sku, supplier_code, pack_size, unit)').eq('po_id', id))
   ]);
   const S = state.settings;
-  const mgr = isManager();
+  const mgr = isWarehouse();
   const editable = mgr && o.status === 'draft';
   const total = lines.reduce((a, l) => a + l.qty_ordered * (l.unit_cost || 0), 0);
 

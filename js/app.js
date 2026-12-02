@@ -1,5 +1,5 @@
 // App shell: sign-in, navigation and the hash router.
-import { sb, configured, state, q, loadSettings, esc, html, toast, fail, busy, isManager, isAdmin, runCleanups } from './lib.js';
+import { sb, configured, state, q, loadSettings, esc, html, toast, fail, busy, isManager, isAdmin, isWarehouse, runCleanups } from './lib.js';
 
 const ROUTES = {
   '':                () => import('./pages/dashboard.js'),
@@ -32,66 +32,87 @@ const ROUTES = {
   'help':            () => import('./pages/help.js')
 };
 
+// One menu, filtered by job. Each item: [route, icon, label, badge key, roles who see it].
+// A heading is [title] and shows only if something under it is visible.
+const W = ['admin', 'staff'];                  // warehouse
+const HO = ['admin', 'manager'];               // head office (stores, food safety, marketing)
+const SM = ['store_manager'];                  // store manager
+const SHOP = ['store_manager', 'store'];       // store manager and shop tablet
+const EVERYONE = ['admin', 'staff', 'manager', 'store_manager', 'store', 'inspector'];
 const NAV = [
-  ['Daily work'],
-  ['', '🏠', 'Dashboard'],
-  ['goods-in', '📥', 'Goods in'],
-  ['orders', '🛒', 'Shop orders', 'orders'],
-  ['dispatch', '📤', 'Stock out'],
-  ['stock-check', '✅', 'Stock check'],
-  ['stock-take', '📋', 'Full stock take'],
-  ['adjust', '♻️', 'Write-off / adjust'],
-  ['Stores & food safety', null, null, null, 'manager'],
-  ['safety', '🛡️', 'All stores overview', null, 'manager'],
-  ['checks', '✔️', "Today's checks", null, 'manager'],
-  ['records', '🗂️', 'Safety records', null, 'manager'],
-  ['recipes', '🍰', 'Recipes & allergens', null, 'manager'],
-  ['manual', '📘', 'Operations manual', null, 'manager'],
-  ['team', '🧑‍🍳', 'Store teams', null, 'manager'],
-  ['check-setup', '🛠️', 'Checklists', null, 'manager'],
-  ['Marketing', null, null, null, 'manager'],
-  ['marketing', '📣', 'Marketing', 'marketing', 'manager'],
-  ['Stock'],
-  ['stock', '📦', 'Products & stock'],
-  ['reorder', '🔔', 'Reorder', 'reorder'],
-  ['purchase-orders', '🧾', 'Purchase orders'],
-  ['movements', '📜', 'Stock history'],
-  ['Money'],
-  ['invoices', '💷', 'Invoices'],
-  ['dispatches', '🚚', 'Collections'],
-  ['Set up'],
-  ['stores', '🏪', 'Stores'],
-  ['suppliers', '🏭', 'Suppliers'],
-  ['settings', '⚙️', 'Settings', null, 'manager'],
-  ['users', '👥', 'Users', 'users', 'admin'],
-  ['Help'],
-  ['help', '❓', 'Help & guide']
-];
-
-// What store accounts and Environmental Health Officers see instead.
-const STORE_NAV = [
+  ['Warehouse'],
+  ['', '🏠', 'Warehouse home', null, W],
+  ['orders', '🛒', 'Shop orders to pack', 'orders', W],
+  ['goods-in', '📥', 'Stock in (delivery arrived)', null, W],
+  ['dispatch', '📤', 'Stock out (send to a store)', null, W],
+  ['stock-check', '✅', 'Weekly stock check', null, W],
+  ['stock-take', '📋', 'Full stock take', null, W],
+  ['adjust', '♻️', 'Write-off / adjust', null, W],
+  ['Products & prices'],
+  ['stock', '📦', 'Products & prices', null, W],
+  ['reorder', '🔔', 'Reorder', 'reorder', W],
+  ['purchase-orders', '🧾', 'Orders to suppliers', null, W],
+  ['suppliers', '🏭', 'Suppliers', null, W],
+  ['movements', '📜', 'Stock history', null, W],
+  ['Paperwork'],
+  ['invoices', '💷', 'Invoices', null, W],
+  ['dispatches', '🚚', 'Delivery notes', null, W],
   ['My store'],
-  ['checks', '✔️', "Today's checks"],
-  ['orders', '🛒', 'Order stock'],
-  ['records', '🗂️', 'Safety records'],
-  ['recipes', '🍰', 'Recipes & allergens'],
-  ['manual', '📘', 'Operations manual'],
-  ['my-invoices', '🧾', 'My invoices', null, 'franchise'],
-  ['team', '🧑‍🍳', 'Store team', null, 'store_manager'],
-  ['Marketing'],
-  ['marketing', '📣', 'Campaigns, requests & images', 'marketing'],
-  ['Help'],
-  ['help', '❓', 'Help & guide']
-];
-const INSPECTOR_NAV = [
+  ['checks', '✔️', "Today's checks", null, SHOP],
+  ['orders', '🛒', 'Order stock', null, SM],
+  ['records', '🗂️', 'Safety records', null, SHOP],
+  ['recipes', '🍰', 'Recipes & allergens', null, SHOP],
+  ['manual', '📘', 'Operations manual', null, SHOP],
+  ['my-invoices', '🧾', 'My invoices', null, ['franchise']],
+  ['team', '🧑‍🍳', 'Store team', null, SM],
   ['Inspection'],
-  ['records', '🗂️', 'Food safety records'],
-  ['recipes/allergens', '⚠️', 'Allergen chart'],
-  ['recipes', '🍰', 'Recipes'],
+  ['records', '🗂️', 'Food safety records', null, ['inspector']],
+  ['recipes/allergens', '⚠️', 'Allergen chart', null, ['inspector']],
+  ['recipes', '🍰', 'Recipes', null, ['inspector']],
+  ['Stores & food safety'],
+  ['safety', '🛡️', 'All stores overview', null, HO],
+  ['checks', '✔️', "Today's checks", null, HO],
+  ['records', '🗂️', 'Safety records', null, HO],
+  ['recipes', '🍰', 'Recipes & allergens', null, HO],
+  ['manual', '📘', 'Operations manual', null, HO],
+  ['team', '🧑‍🍳', 'Store teams', null, HO],
+  ['check-setup', '🛠️', 'Checklists', null, HO],
+  ['Marketing'],
+  ['marketing', '📣', 'Marketing', 'marketing', [...HO, ...SHOP]],
+  ['Set up'],
+  ['stores', '🏪', 'Stores', null, ['admin']],
+  ['settings', '⚙️', 'Settings', null, ['admin']],
+  ['users', '👥', 'Users', 'users', ['admin']],
   ['Help'],
-  ['help', '❓', 'Help & guide']
+  ['help', '❓', 'How to use the app', null, EVERYONE]
 ];
-const STORE_HOME = { store: 'checks', store_manager: 'checks', inspector: 'records' };
+// Pages reached from inside other pages (not in the menu).
+const EXTRA_PAGES = { admin: ['product'], staff: ['product'] };
+// Where each job starts.
+const HOME = { admin: '', staff: '', manager: 'safety', store_manager: 'checks', store: 'checks', inspector: 'records' };
+const QUICK = {
+  staff: [['', '🏠', 'Home'], ['goods-in', '📥', 'Stock in'], ['dispatch', '📤', 'Stock out'], ['orders', '🛒', 'Orders'], ['stock', '📦', 'Products']],
+  manager: [['safety', '🛡️', 'Stores'], ['checks', '✔️', 'Checks'], ['records', '🗂️', 'Records'], ['marketing', '📣', 'Marketing']],
+  store_manager: [['checks', '✔️', 'Checks'], ['orders', '🛒', 'Order'], ['records', '🗂️', 'Records'], ['recipes', '🍰', 'Recipes'], ['manual', '📘', 'Manual']],
+  store: [['checks', '✔️', 'Checks'], ['records', '🗂️', 'Records'], ['recipes', '🍰', 'Recipes'], ['manual', '📘', 'Manual']],
+  inspector: [['records', '🗂️', 'Records'], ['recipes/allergens', '⚠️', 'Allergens'], ['recipes', '🍰', 'Recipes']]
+};
+QUICK.admin = QUICK.staff;
+const BRAND = { admin: 'Admin', staff: 'Warehouse', manager: 'Head office', store_manager: 'Stores', store: 'Stores', inspector: 'Inspection' };
+
+// The menu for the person signed in, with empty headings removed.
+function myNav() {
+  const role = state.profile.role;
+  const sees = roles => roles.includes(role) || (roles.includes('franchise') && state.franchise);
+  const seen = new Set();
+  const items = NAV.filter(n => !n[1] || (sees(n[4]) && !seen.has(n[0]) && seen.add(n[0])));
+  return items.filter((n, i) => n[1] || (items[i + 1] && items[i + 1][1]));
+}
+// Pages this person may open.
+function myPages() {
+  if (state.profile.role === 'admin') return Object.keys(ROUTES);
+  return [...new Set([...myNav().filter(n => n[1]).map(n => n[0].split('/')[0]), ...(EXTRA_PAGES[state.profile.role] || [])])];
+}
 
 const app = document.getElementById('app');
 
@@ -211,35 +232,23 @@ async function start(user) {
 // ------------------------------------------------------------------ shell
 function renderShell() {
   const role = state.profile.role;
-  const canSee = need => !need || (need === 'manager' ? isManager() : need === 'store_manager' ? role === 'store_manager' : need === 'franchise' ? state.franchise : isAdmin());
-  const nav = role === 'inspector' ? INSPECTOR_NAV : STORE_HOME[role] ? STORE_NAV : NAV;
-  const home = STORE_HOME[role];
+  const nav = myNav();
   app.innerHTML = html`
     <header class="topbar">
       <button class="menu-btn" aria-label="Menu">☰</button>
-      <a class="brand" href="#/">Chai Green <span>${home ? 'Stores' : 'Stock'}</span></a>
+      <a class="brand" href="#/${HOME[role] || ''}">Chai Green <span>${BRAND[role] || ''}</span></a>
       <div class="spacer"></div>
       <div class="who">${state.profile.full_name || state.user.email}</div>
       <button id="signout">Sign out</button>
     </header>
     <div class="shell">
-      <nav class="side">${nav.filter(n => canSee(n[4])).map(n => !n[1]
+      <nav class="side">${nav.map(n => !n[1]
         ? html`<div class="group">${n[0]}</div>`
         : html`<a href="#/${n[0]}" data-route="${n[0]}"><span>${n[1]}</span>${n[2]}${n[3] ? html`<span class="badge hidden" data-count="${n[3]}"></span>` : ''}</a>`)}
       </nav>
       <main id="main"></main>
     </div>
-    <nav class="quickbar">${home ? html`
-      <a href="#/checks" data-route="checks"><span class="ico">✔️</span>Checks</a>
-      ${role === 'inspector' ? '' : html`<a href="#/orders" data-route="orders"><span class="ico">🛒</span>Order</a>`}
-      <a href="#/records" data-route="records"><span class="ico">🗂️</span>Records</a>
-      ${role === 'inspector' ? '' : html`<a href="#/recipes" data-route="recipes"><span class="ico">🍰</span>Recipes</a>
-      <a href="#/manual" data-route="manual"><span class="ico">📘</span>Manual</a>`}` : html`
-      <a href="#/" data-route=""><span class="ico">🏠</span>Home</a>
-      <a href="#/goods-in" data-route="goods-in"><span class="ico">📥</span>Goods in</a>
-      <a href="#/dispatch" data-route="dispatch"><span class="ico">📤</span>Stock out</a>
-      <a href="#/stock" data-route="stock"><span class="ico">📦</span>Stock</a>`}
-    </nav>`;
+    <nav class="quickbar">${(QUICK[role] || []).map(([r, i, l]) => html`<a href="#/${r}" data-route="${r}"><span class="ico">${i}</span>${l}</a>`)}</nav>`;
   app.querySelector('#signout').onclick = () => sb.auth.signOut();
   // Tapping a link to the page you're already on starts it afresh
   // (e.g. "Stock out" again after booking one out).
@@ -261,7 +270,11 @@ export async function refreshCounts() {
     setCount('marketing', count || 0);
     return;
   }
-  if (!isManager() && state.profile.role !== 'staff') return;
+  if (isManager() && !isWarehouse()) {   // head office
+    setCount('marketing', await q(sb.rpc('open_marketing_requests')).catch(() => 0));
+    return;
+  }
+  if (!isWarehouse()) return;
   try {
     const s = await q(sb.rpc('dashboard_summary'));
     setCount('reorder', s?.to_reorder);
@@ -282,10 +295,9 @@ async function route() {
   runCleanups();
   document.body.classList.remove('nav-open');
   let [name, ...params] = location.hash.replace(/^#\/?/, '').split('/');
-  const home = STORE_HOME[state.profile.role];
-  const STORE_PAGES = ['checks', 'orders', 'records', 'recipes', 'manual', 'team', 'marketing', 'my-invoices', 'help'];
-  if (home && !STORE_PAGES.includes(name.split('?')[0])) name = home;
-  if (state.profile.role === 'inspector' && !['records', 'recipes', 'help'].includes(name.split('?')[0])) name = 'records';
+  // Each job only opens its own pages; anything else goes to that job's home page.
+  if (!myPages().includes(name.split('?')[0])) { name = HOME[state.profile.role] || ''; params = []; }
+  if (!myPages().includes(name)) name = 'help';
   const key = name.split('?')[0];
   app.querySelectorAll('[data-route]').forEach(a => a.classList.toggle('active', a.dataset.route === key));
   const main = document.getElementById('main');

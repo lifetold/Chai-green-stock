@@ -152,7 +152,7 @@ async function run(main, checkId) {
               <button class="btn primary big" data-goto>Count the next one</button>
               <p></p><button class="btn" data-list>See the list</button>`
           : html`<div class="notice ok">✅ All ${lines.length} items counted. ${diffs} differ from the current stock figure.</div>
-              <p>Submit it and a manager approves it on the Stock check page. Stock figures are corrected when it's approved.</p>
+              <p>Submit it, then approve it on the Weekly stock check page. Stock figures are corrected when it's approved.</p>
               <button class="btn primary big" data-submit>Submit stock take</button>`}
       </div>`;
     const $ = s => main.querySelector(s);

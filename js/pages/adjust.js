@@ -1,6 +1,6 @@
 // Write-offs and adjustments (damaged, out of date, found, returns), with photos.
 import { sb, q, rpc, state, html, num, money, date, dateTime, REASONS, REASON_ADDS, scanner, findByBarcode, photoPicker,
-  busy, fail, toast, hydratePhotos, isManager, onLeave } from '../lib.js';
+  busy, fail, toast, hydratePhotos, isWarehouse, onLeave } from '../lib.js';
 import { pickProduct, thumb } from '../widgets.js';
 import { refreshCounts } from '../app.js';
 
@@ -8,7 +8,7 @@ const STAFF_REASONS = ['damaged', 'expired', 'lost', 'sample', 'return_to_suppli
 
 export async function render(main, params) {
   const id = crypto.randomUUID();
-  const mgr = isManager();
+  const mgr = isWarehouse();
   let product = params[0] ? await q(sb.from('product_stock').select('*').eq('id', params[0]).single()) : null;
   const recent = await q(sb.from('adjustments').select('*, products(name, unit, cost_price), profiles:user_id(full_name)')
     .order('created_at', { ascending: false }).limit(15));

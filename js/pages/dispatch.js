@@ -40,17 +40,18 @@ export async function render(main, params) {
   }
 
   main.innerHTML = html`
-    <div class="page-head"><div><h1>Stock out</h1><p class="muted">Scan everything going to the store. An invoice is raised when you book it out.</p></div></div>
+    <div class="page-head"><div><h1>Stock out</h1><p class="muted">Sending stock to a store. Work down the page: steps 1 to 4. The invoice is made for you.</p></div></div>
     ${order ? html`<div class="notice">🛒 Packing shop order <b>${order.ref}</b>. The items it asked for are listed below: change any quantity you can't send in full.
       ${order.notes ? html`<br>📝 ${order.notes}` : ''}</div>` : ''}
     <div class="card">
-      <label>Going to<select name="store"><option value="">— choose store —</option>
+      <h2 class="step-title"><span class="n">1</span>Which store is it going to?</h2>
+      <label>Store<select name="store"><option value="">— choose store —</option>
         ${stores.map(s => html`<option value="${s.id}" ${s.id === params[0] ? 'selected' : ''}>${s.name}${s.code ? ' (' + s.code + ')' : ''} — ${s.type === 'company' ? 'company owned' : 'franchise'}</option>`)}
       </select></label>
       <p data-store-info class="muted"></p>
     </div>
     <div class="card">
-      <h2>Items going out</h2>
+      <h2 class="step-title"><span class="n">2</span>Scan each item going out</h2>
       <div data-scan></div>
       <p><button class="btn small" data-search>Item has no barcode? Search by name</button></p>
       <ul class="lines" data-lines></ul>
@@ -58,7 +59,7 @@ export async function render(main, params) {
       <div data-total></div>
     </div>
     <div class="card">
-      <h2>Proof</h2>
+      <h2 class="step-title"><span class="n">3</span>Photo, name and signature</h2>
       <p class="muted">Photograph everything going out${S.require_dispatch_photo ? ' (required)' : ''}: the loaded trolley, van or boxes.</p>
       <div data-photos></div>
       <div class="grid two">
@@ -69,7 +70,7 @@ export async function render(main, params) {
       <div data-sig></div>
       <label>Notes<textarea name="notes">${order ? 'Shop order ' + order.ref : ''}</textarea></label>
     </div>
-    <button class="btn primary big" data-save>Book out &amp; raise invoice</button>`;
+    <button class="btn primary big" data-save>4. Book out (stock goes down, invoice made)</button>`;
 
   const $ = s => main.querySelector(s);
   const photos = photoPicker($('[data-photos]'), 'dispatch/' + id, { label: 'Photo' });
@@ -101,7 +102,7 @@ export async function render(main, params) {
   const scan = scanner($('[data-scan]'), async code => {
     try {
       const p = await findByBarcode(code);
-      if (!p) return toast(`Barcode ${code} isn't linked to a product. Book it in at Goods in first.`, 'bad');
+      if (!p) return toast(`Barcode ${code} isn't linked to a product. Book it in at Stock in first.`, 'bad');
       addProduct(p);
       toast('+1 ' + p.name);
     } catch (e) { fail(e); }

@@ -1,13 +1,13 @@
 // One product: details, pricing, barcodes, stock by use-by date, photos, history.
 import { sb, q, state, html, raw, options, money, num, date, dateTime, badge, formData, busy, fail, toast, modal, confirmBox,
-  photoPicker, hydratePhotos, photoStrip, scanner, isManager, onLeave } from '../lib.js';
+  photoPicker, hydratePhotos, photoStrip, scanner, isWarehouse, onLeave } from '../lib.js';
 import { suppliers, categories } from '../widgets.js';
 
-const TYPE = { goods_in: 'Goods in', dispatch: 'Stock out', adjustment: 'Adjustment', stock_check: 'Stock check', void_return: 'Invoice void (returned)' };
+const TYPE = { goods_in: 'Stock in', dispatch: 'Stock out', adjustment: 'Adjustment', stock_check: 'Stock check', void_return: 'Invoice void (returned)' };
 
 export async function render(main, params) {
   const isNew = params[0] === 'new';
-  const mgr = isManager();
+  const mgr = isWarehouse();
   const [p, sups, cats, stores, logistics] = await Promise.all([
     isNew ? null : q(sb.from('product_stock').select('*').eq('id', params[0]).single()),
     suppliers(true), categories(), q(sb.from('stores').select('name, type, margin_pct').eq('active', true).order('name')),
@@ -29,7 +29,7 @@ export async function render(main, params) {
     <input name="${name}" value="${v[name] ?? ''}" ${raw(attrs)} ${mgr ? '' : raw('disabled')}></label>`;
 
   main.innerHTML = html`
-    <div class="page-head"><div><a href="#/stock">← Products &amp; stock</a>
+    <div class="page-head"><div><a href="#/stock">← Products &amp; prices</a>
       <h1>${isNew ? 'New product' : p.name}</h1>
       ${isNew ? '' : html`<p>${badge(p.stock_status)} <b>${num(p.qty_on_hand)} ${p.unit}</b> in stock
         ${p.on_order ? html` · ${num(p.on_order)} on order${p.next_due ? ' (due ' + date(p.next_due) + ')' : ''}` : ''}
@@ -50,9 +50,20 @@ export async function render(main, params) {
     </div>`}
 
     <form class="card" data-form autocomplete="off">
-      <h2>Details</h2>
+      <h2>${isNew ? 'Add a product' : 'Change product details and prices'}</h2>
+      ${field('name', 'Product name', 'required')}
+      <h3>Prices</h3>
+      <p class="muted">Only the warehouse and admin can see the cost price. Franchise stores see the selling price.</p>
+      <div class="grid three">
+        ${field('cost_price', 'Cost price £', 'type="number" step="0.0001" min="0" inputmode="decimal"', 'per unit, ex VAT')}
+        ${field('sell_price', 'Selling price to franchise stores £', 'type="number" step="0.01" min="0" inputmode="decimal"', 'leave blank to use cost + margin')}
+        ${field('margin_pct', 'Franchise margin %', `type="number" step="0.01" placeholder="default ${S.default_margin_pct}%"`, 'used if no selling price')}
+        <label>VAT rate<select name="vat_rate" ${mgr ? '' : raw('disabled')}>
+          <option value="">Default (${num(S.default_vat_rate)}%)</option>
+          ${[['20', '20% standard'], ['5', '5% reduced'], ['0', '0% zero-rated']].map(([r, l]) => html`<option value="${r}" ${v.vat_rate != null && Number(v.vat_rate) === Number(r) ? 'selected' : ''}>${l}</option>`)}</select></label>
+      </div>
+      <h3>Details</h3>
       <div class="grid two">
-        ${field('name', 'Name', 'required')}
         ${field('sku', 'SKU / our code')}
         <label>Category<input name="category" list="cats" value="${v.category || ''}" ${mgr ? '' : raw('disabled')}>
           <datalist id="cats">${cats.map(c => html`<option value="${c}">`)}</datalist></label>
@@ -65,15 +76,6 @@ export async function render(main, params) {
         ${logistics.length ? field('logistics_cost', 'Logistics charge per unit £', 'type="number" step="0.0001" min="0" inputmode="decimal" placeholder="their standard charge"', 'only if stored by a logistics company') : ''}
         ${field('supplier_code', "Supplier's product code")}
       </div>
-      <h3>Pricing</h3>
-      <div class="grid three">
-        ${field('cost_price', 'Cost price £', 'type="number" step="0.0001" min="0" inputmode="decimal"', 'per unit, ex VAT')}
-        ${field('sell_price', 'Franchise selling price £', 'type="number" step="0.01" min="0" inputmode="decimal"', 'blank = cost + margin')}
-        ${field('margin_pct', 'Franchise margin %', `type="number" step="0.01" placeholder="default ${S.default_margin_pct}%"`, 'used if no selling price')}
-        <label>VAT rate<select name="vat_rate" ${mgr ? '' : raw('disabled')}>
-          <option value="">Default (${num(S.default_vat_rate)}%)</option>
-          ${[['20', '20% standard'], ['5', '5% reduced'], ['0', '0% zero-rated']].map(([r, l]) => html`<option value="${r}" ${v.vat_rate != null && Number(v.vat_rate) === Number(r) ? 'selected' : ''}>${l}</option>`)}</select></label>
-      </div>
       <h3>Reordering</h3>
       <div class="grid three">
         ${field('lead_time_days', 'Delivery lead time (days)', `type="number" min="0" placeholder="supplier default"`)}
@@ -83,7 +85,7 @@ export async function render(main, params) {
       </div>
       <p class="muted">Auto reorder level = average daily use over the last ${S.usage_window_days} days × (lead time + ${S.safety_stock_days} safety days)${p ? ` = ${num(p.daily_usage)}/day × ${p.lead_days + S.safety_stock_days} days` : ''}.</p>
       <h3>Other</h3>
-      <label class="check"><input type="checkbox" name="track_expiry" ${v.track_expiry ? 'checked' : ''} ${mgr ? '' : raw('disabled')}> Has a use-by / best-before date (asked at goods in, oldest sent out first)</label>
+      <label class="check"><input type="checkbox" name="track_expiry" ${v.track_expiry ? 'checked' : ''} ${mgr ? '' : raw('disabled')}> Has a use-by / best-before date (asked at Stock in, oldest sent out first)</label>
       <label class="check"><input type="checkbox" name="check_every_week" ${v.check_every_week ? 'checked' : ''} ${mgr ? '' : raw('disabled')}> Count in every weekly stock check (high value / high risk)</label>
       <label class="check"><input type="checkbox" name="active" ${v.active ? 'checked' : ''} ${mgr ? '' : raw('disabled')}> Active</label>
       <label>Description / notes<textarea name="description" ${mgr ? '' : raw('disabled')}>${v.description || ''}</textarea></label>

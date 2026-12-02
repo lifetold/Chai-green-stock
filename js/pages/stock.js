@@ -1,17 +1,17 @@
 // Products & stock levels.
-import { sb, q, state, html, raw, money, num, date, badge, hydratePhotos, downloadCsv, isManager, isoDate, addDays, fail } from '../lib.js';
+import { sb, q, state, html, raw, money, num, date, badge, hydratePhotos, downloadCsv, isWarehouse, isoDate, addDays, fail } from '../lib.js';
 import { thumb } from '../widgets.js';
 
 export async function render(main) {
   const filt = new URLSearchParams(location.hash.split('?')[1] || '');
   const rows = await q(sb.from('product_stock').select('*').order('name'));
   const cats = [...new Set(rows.map(r => r.category).filter(Boolean))].sort();
-  const mgr = isManager();
+  const mgr = isWarehouse();
 
   main.innerHTML = html`
-    <div class="page-head"><div><h1>Products &amp; stock</h1><p class="muted">${rows.filter(r => r.active).length} products</p></div>
+    <div class="page-head"><div><h1>Products &amp; prices</h1><p class="muted">${rows.filter(r => r.active).length} products. Tap a product to change its cost or selling price.</p></div>
       <div class="btn-row"><button class="btn" data-csv>Export CSV</button>
-      ${mgr ? html`<a class="btn primary" href="#/product/new">+ New product</a>` : ''}</div></div>
+      ${mgr ? html`<a class="btn primary" href="#/product/new">+ Add a product</a>` : ''}</div></div>
     <div class="card"><div class="grid three">
       <label>Search<input type="search" name="q" placeholder="Name, SKU, location…"></label>
       <label>Show<select name="status">
@@ -44,7 +44,7 @@ export async function render(main) {
     $('[data-list]').innerHTML = shown.length ? html`<table>
       <thead><tr><th></th><th>Product</th><th>Location</th><th class="num">In stock</th><th class="num">Reorder at</th>
         <th class="num">On order</th><th class="num">Days cover</th><th class="num">Lead time</th>
-        ${mgr ? html`<th class="num">Cost</th><th class="num">Franchise price</th>` : ''}<th>Status</th></tr></thead>
+        ${mgr ? html`<th class="num">Cost</th><th class="num">Selling price</th>` : ''}<th>Status</th></tr></thead>
       <tbody>${shown.map(r => html`<tr class="click" data-id="${r.id}">
         <td>${thumb(r)}</td>
         <td><b>${r.name}</b><br><small>${[r.sku, r.pack_size, r.category].filter(Boolean).join(' · ')}</small></td>
@@ -57,7 +57,7 @@ export async function render(main) {
         ${mgr ? html`<td class="num">${money(r.cost_price)}</td><td class="num">${money(r.franchise_price)}<br><small>${num(r.eff_margin_pct)}%</small></td>` : ''}
         <td>${badge(r.stock_status)}${r.next_expiry && r.next_expiry <= soon ? html`<br>${badge('warn', 'Use by ' + date(r.next_expiry))}` : ''}</td></tr>`)}</tbody>
       ${mgr ? html`<tfoot><tr><td colspan="8">${shown.length} products · stock value at cost</td><td class="num" colspan="2"><b>${money(value)}</b></td><td></td></tr></tfoot>` : ''}
-      </table>` : html`<div class="empty">No products match. ${mgr && !rows.length ? html`<a href="#/product/new">Add your first product</a> or scan one in at <a href="#/goods-in">Goods in</a>.` : ''}</div>`;
+      </table>` : html`<div class="empty">No products match. ${mgr && !rows.length ? html`<a href="#/product/new">Add your first product</a> or scan one in at <a href="#/goods-in">Stock in</a>.` : ''}</div>`;
     main.querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => { location.hash = '#/product/' + tr.dataset.id; });
     hydratePhotos($('[data-list]'));
   }

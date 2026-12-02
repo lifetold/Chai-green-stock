@@ -1,13 +1,13 @@
 // Reorder: everything at or below its reorder level, grouped by supplier,
 // turned into purchase orders in one go.
-import { sb, q, state, html, money, num, date, badge, busy, fail, toast, isManager, isoDate, addDays } from '../lib.js';
+import { sb, q, state, html, money, num, date, badge, busy, fail, toast, isWarehouse, isoDate, addDays } from '../lib.js';
 import { refreshCounts } from '../app.js';
 
 export async function render(main, params) {
   const all = await q(sb.from('product_stock').select('*').eq('active', true).order('name'));
   const extra = params[0];  // "order more" from a product page
   const rows = all.filter(r => ['out', 'reorder'].includes(r.stock_status) || r.id === extra);
-  const mgr = isManager();
+  const mgr = isWarehouse();
   const groups = {};
   rows.forEach(r => { (groups[r.supplier_id || 'none'] ||= { name: r.supplier_name || 'No supplier set', items: [] }).items.push(r); });
 

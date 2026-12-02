@@ -41,8 +41,12 @@ See README.md for features and setup, and docs/PROJECT-HISTORY.md for everything
 - Margins hidden (17 Nov 2026): store logins and inspectors cannot read `settings` or `stores` (policies now
   is_staff()); they use RPC company_details() and view stores_public (no margin_pct). Store-facing pages query
   stores_public; head-office pages still read stores.
-- Help (25 Nov 2026): #/help page for every role (js/pages/help.js) from js/help-content.js; downloadable PDF
-  help/chai-green-app-guide.pdf built from the same text with Playwright (rebuild the PDF when the text changes).
+- Help (25 Nov, reworked 2 Dec 2026): #/help shows only the signed-in job's instructions (admin can pick any job), from
+  js/help-content.js; one PDF per job in help/guide-<role>.pdf, rebuilt with `node tools/build-help-pdfs.mjs` when the text changes.
+- Job roles (2 Dec 2026): is_staff() now means WAREHOUSE (admin + staff) and guards every stock/cost table;
+  manager = head office (stores, food safety, marketing), no warehouse pages, no costs; only store_manager places
+  shop orders (can_order_store); shop tablet can't send marketing requests; invoices paid/void and Stores/Settings
+  are admin only (trigger invoice_status_guard). Menus per role in js/app.js NAV (5th item = roles).
 - Shop orders (9 Nov 2026): store_orders/store_order_lines, RPCs place_store_order,
   order_catalogue, store_order_items, start_picking_store_order, mark_store_order_sent,
   cancel_store_order, open_store_orders; page js/pages/orders.js; Stock out takes

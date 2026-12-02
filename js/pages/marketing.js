@@ -83,10 +83,12 @@ export async function emailByHand(kind, id, done) {
 }
 
 export async function render(main, params) {
-  const tab = ['campaigns', 'request', 'requests', 'gallery'].includes(params[0]) ? params[0] : 'campaigns';
   const mgr = isManager();
-  const tabs = [['campaigns', 'Campaigns & promotions'], ['request', 'Make a request'],
-    ['requests', mgr ? 'Requests received' : 'My requests'], ['gallery', 'Images']];
+  // The shop tablet sees campaigns and images; store managers and head office handle requests.
+  const tablet = state.profile.role === 'store';
+  const tabs = [['campaigns', 'Campaigns & promotions'], ...(tablet ? [] : [['request', 'Make a request'],
+    ['requests', mgr ? 'Requests received' : 'My requests']]), ['gallery', 'Images']];
+  const tab = tabs.some(t => t[0] === params[0]) ? params[0] : 'campaigns';
   main.innerHTML = html`
     <div class="page-head"><div><h1>Marketing</h1><p class="muted">Campaigns, promotions, PR and approved images for every Chai Green store.</p></div></div>
     <div class="tabs">${tabs.map(([k, l]) => html`<a href="#/marketing/${k}" class="${k === tab ? 'active' : ''}">${l}</a>`)}</div>

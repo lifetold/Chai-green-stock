@@ -1,7 +1,7 @@
 // Stock history: every change to stock, newest first, with links to the proof.
 import { sb, q, html, raw, num, dateTime, isoDate, options, downloadCsv, fail } from '../lib.js';
 
-const TYPE = { goods_in: 'Goods in', dispatch: 'Stock out', adjustment: 'Adjustment', stock_check: 'Stock check', void_return: 'Invoice void (returned)' };
+const TYPE = { goods_in: 'Stock in', dispatch: 'Stock out', adjustment: 'Adjustment', stock_check: 'Stock check', void_return: 'Invoice void (returned)' };
 
 export async function render(main) {
   const stores = await q(sb.from('stores').select('id, name').order('name'));

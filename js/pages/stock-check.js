@@ -3,11 +3,11 @@
 // whole range is checked every few weeks. Counts are blind: the counter
 // doesn't see what the system expects. A manager approves the variances.
 import { sb, q, rpc, state, html, raw, num, money, date, dateTime, badge, busy, fail, toast, confirmBox, scanner,
-  findByBarcode, isManager, onLeave, options } from '../lib.js';
+  findByBarcode, isWarehouse, onLeave, options } from '../lib.js';
 import { refreshCounts } from '../app.js';
 
 export async function render(main, params) {
-  const mgr = isManager();
+  const mgr = isWarehouse();
   const [rota, history] = await Promise.all([
     rpc('check_rota', { p_weeks: 8 }),
     q(sb.from('stock_checks').select('id, week_start, status, kind, profiles:assigned_to(full_name)').order('week_start', { ascending: false }).limit(12))

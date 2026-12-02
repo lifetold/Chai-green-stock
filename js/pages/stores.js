@@ -1,5 +1,5 @@
 // Stores: company-owned (charged at cost) and franchises (cost + margin).
-import { sb, q, state, html, money, num, badge, formData, modal, busy, fail, toast, isManager } from '../lib.js';
+import { sb, q, state, html, money, num, badge, formData, modal, busy, fail, toast, isAdmin } from '../lib.js';
 
 export async function render(main) {
   const [stores, totals] = await Promise.all([
@@ -8,7 +8,7 @@ export async function render(main) {
   ]);
   const owed = {};
   totals.filter(t => t.status === 'unpaid').forEach(t => { owed[t.store_id] = (owed[t.store_id] || 0) + Number(t.total); });
-  const mgr = isManager();
+  const mgr = isAdmin();
   main.innerHTML = html`
     <div class="page-head"><div><h1>Stores</h1>
       <p class="muted">Company-owned stores are charged at cost. Franchise stores pay each product's selling price, unless the store has its own agreed margin on cost.</p></div>

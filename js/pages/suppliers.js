@@ -1,7 +1,7 @@
 // Suppliers and their default delivery lead times. A supplier can also be a
 // logistics company that stores and delivers products for us; its charge per
 // unit is added to the cost of every product it stores.
-import { sb, q, html, raw, esc, money, num, formData, modal, busy, fail, toast, isManager } from '../lib.js';
+import { sb, q, html, raw, esc, money, num, formData, modal, busy, fail, toast, isWarehouse } from '../lib.js';
 
 export async function render(main) {
   const [sups, prods] = await Promise.all([
@@ -13,7 +13,7 @@ export async function render(main) {
     n[p.supplier_id] = (n[p.supplier_id] || 0) + 1;
     if (p.stored_by) stored[p.stored_by] = (stored[p.stored_by] || 0) + 1;
   });
-  const mgr = isManager();
+  const mgr = isWarehouse();
   main.innerHTML = html`
     <div class="page-head"><div><h1>Suppliers</h1><p class="muted">The lead time here is used for any product that doesn't have its own.
       Logistics companies store and deliver for you; their charge is added to each product's cost.</p></div>

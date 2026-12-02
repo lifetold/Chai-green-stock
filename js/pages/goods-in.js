@@ -15,8 +15,9 @@ export async function render(main, params) {
   let poLines = [];        // expected lines when receiving against a PO
 
   main.innerHTML = html`
-    <div class="page-head"><div><h1>Goods in</h1><p class="muted">Scan each item as it comes off the delivery.</p></div></div>
+    <div class="page-head"><div><h1>Stock in</h1><p class="muted">A delivery has arrived. Work down the page: steps 1 to 4.</p></div></div>
     <div class="card">
+      <h2 class="step-title"><span class="n">1</span>Who is the delivery from?</h2>
       <div class="grid two">
         <label>Supplier<select name="supplier">${raw(options(sups, null, { blank: '— choose —' }))}</select></label>
         <label>Purchase order <span class="hint">(if there is one)</span><select name="po"></select></label>
@@ -25,19 +26,20 @@ export async function render(main, params) {
     </div>
     <div class="card" data-expected hidden></div>
     <div class="card">
-      <h2>Items received</h2>
+      <h2 class="step-title"><span class="n">2</span>Scan each item</h2>
+      <p class="muted">Scan the barcode, then check the quantity, cost and use-by date.</p>
       <div data-scan></div>
       <p><button class="btn small" data-search>Item has no barcode? Search by name</button></p>
       <ul class="lines" data-lines></ul>
       <p class="muted" data-empty>Nothing scanned yet.</p>
     </div>
     <div class="card">
-      <h2>Photos of the delivery</h2>
+      <h2 class="step-title"><span class="n">3</span>Take photos of the delivery</h2>
       <p class="muted">Photograph the pallet / boxes and the delivery note, especially anything damaged.</p>
       <div data-photos></div>
       <label>Notes <span class="hint">(damage, shortages, driver name…)</span><textarea name="notes"></textarea></label>
     </div>
-    <button class="btn primary big" data-save>Book in delivery</button>`;
+    <button class="btn primary big" data-save>4. Book in delivery (stock goes up)</button>`;
 
   const $ = s => main.querySelector(s);
   const photos = photoPicker($('[data-photos]'), 'goods_in/' + id, { label: 'Photo' });

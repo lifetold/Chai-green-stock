@@ -5,7 +5,7 @@ export async function render(main, params) {
   if (params[0]) return note(main, params[0]);
   const stores = await q(sb.from('stores').select('id, name').order('name'));
   main.innerHTML = html`
-    <div class="page-head"><div><h1>Collections</h1><p class="muted">Everything booked out, with photos and signatures.</p></div>
+    <div class="page-head"><div><h1>Delivery notes</h1><p class="muted">Everything sent to the stores, with photos and signatures.</p></div>
       <a class="btn primary" href="#/dispatch">📤 Stock out</a></div>
     <div class="card"><div class="grid three">
       <label>Store<select name="store">${raw(options(stores, null, { blank: 'All stores' }))}</select></label>

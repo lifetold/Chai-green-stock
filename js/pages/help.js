@@ -1,24 +1,24 @@
-// Help: how to use the app, for the person signed in (or every role), plus a downloadable PDF guide.
-import { state, html } from '../lib.js';
-import { HELP, ROLE_NAMES } from '../help-content.js';
-
-const GUIDE = '/help/chai-green-app-guide.pdf';
+// Help: how to use the app for the job of the person signed in, plus their downloadable PDF guide.
+// Admin can also look at every other job's guide.
+import { state, html, isAdmin } from '../lib.js';
+import { HELP, ROLE_NAMES, GUIDE_FILE } from '../help-content.js';
 
 export async function render(main) {
-  const role = state.profile.role;
-  let all = false;
+  let role = state.profile.role;
   const draw = () => {
-    const sections = all ? HELP : HELP.filter(s => s.who.includes(role));
+    const sections = HELP.filter(s => s.who.includes(role));
     main.innerHTML = html`
-      <div class="page-head"><div><h1>Help</h1>
-        <p class="muted">${all ? 'The full guide for every role.' : `How to use the app as ${ROLE_NAMES[role] || 'a user'}.`}</p></div>
+      <div class="page-head"><div><h1>How to use the app</h1>
+        <p class="muted">Instructions for: <b>${ROLE_NAMES[role] || 'your job'}</b>. Tap a question to open the steps.</p></div>
         <div class="btn-row">
-          <a class="btn primary" href="${GUIDE}" download="Chai Green app guide.pdf">⬇ Download the help guide (PDF)</a>
-          <button class="btn" data-all>${all ? 'Show my guide only' : 'Show every role'}</button></div></div>
+          <a class="btn primary" href="${GUIDE_FILE(role)}" download="Chai Green guide - ${ROLE_NAMES[role]}.pdf">⬇ Download this guide (PDF)</a>
+          ${isAdmin() ? html`<select data-role style="width:auto" aria-label="Show the guide for">
+            ${Object.entries(ROLE_NAMES).map(([k, l]) => html`<option value="${k}" ${k === role ? 'selected' : ''}>Guide for: ${l}</option>`)}</select>` : ''}</div></div>
       ${sections.map(s => html`<section class="card help-section"><h2>${s.title}</h2>
         ${s.topics.map(t => html`<details class="help-topic"><summary>${t.q}</summary>
           <ol>${t.steps.map(x => html`<li>${x}</li>`)}</ol></details>`)}</section>`)}`;
-    main.querySelector('[data-all]').onclick = () => { all = !all; draw(); };
+    const pick = main.querySelector('[data-role]');
+    if (pick) pick.onchange = () => { role = pick.value; draw(); };
   };
   draw();
 }

@@ -1,8 +1,8 @@
 // Company details (for invoices), pricing defaults, stock-check rota settings.
-import { sb, q, rpc, state, html, raw, formData, busy, fail, toast, loadSettings, isManager } from '../lib.js';
+import { sb, q, rpc, state, html, raw, formData, busy, fail, toast, loadSettings, isAdmin } from '../lib.js';
 
 export async function render(main) {
-  if (!isManager()) { main.innerHTML = '<div class="notice bad">Managers only.</div>'; return; }
+  if (!isAdmin()) { main.innerHTML = '<div class="notice bad">Admin only.</div>'; return; }
   const s = await loadSettings();
   const f = (name, label, attrs = '', hint = '') => html`<label>${label}${hint ? html` <span class="hint">(${hint})</span>` : ''}<input name="${name}" value="${s[name] ?? ''}" ${raw(attrs)}></label>`;
   const t = (name, label, hint = '') => html`<label>${label}${hint ? html` <span class="hint">(${hint})</span>` : ''}<textarea name="${name}">${s[name] || ''}</textarea></label>`;

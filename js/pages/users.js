@@ -8,8 +8,8 @@ export async function render(main) {
     q(sb.from('profiles').select('*').order('active').order('full_name')),
     q(sb.from('stores').select('id, name').eq('active', true).order('name'))
   ]);
-  const ROLES = [['staff', 'Warehouse staff'], ['manager', 'Head office manager'], ['admin', 'Admin'],
-    ['store_manager', 'Store manager'], ['store', 'Store (shared device)'], ['inspector', 'EHO inspector (read-only)']];
+  const ROLES = [['staff', 'Warehouse (stock, costs, prices)'], ['manager', 'Head office (stores, safety, marketing)'], ['admin', 'Admin (everything)'],
+    ['store_manager', 'Store manager (orders stock)'], ['store', 'Shop tablet (checks)'], ['inspector', 'EHO inspector (read-only)']];
   const STORE_ROLES = ['store_manager', 'store', 'inspector'];
   main.innerHTML = html`
     <div class="page-head"><div><h1>Users</h1>

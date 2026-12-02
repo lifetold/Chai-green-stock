@@ -1649,7 +1649,7 @@ create or replace function public.place_marketing_request(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_store uuid; v_id uuid := gen_random_uuid(); v_ref text;
 begin
-  if not public.can_use_marketing() then raise exception 'You can''t send marketing requests.'; end if;
+  if not public.can_use_marketing() or public.my_role() = 'store' then raise exception 'You can''t send marketing requests.'; end if;
   v_store := case when public.is_manager() then nullif(p->>'store_id','')::uuid else public.my_store() end;
   if public.my_role() in ('store_manager','store') and v_store is null then
     raise exception 'Your login isn''t linked to a store yet. Ask head office to link it.';
@@ -1819,3 +1819,95 @@ revoke all on public.stores_public from anon;
 grant select on public.stores_public to authenticated;
 revoke execute on function public.company_details() from public, anon;
 grant execute on function public.company_details() to authenticated;
+
+-- ======================================================================
+-- Job roles (2 Dec 2026). Each login only reaches what its job needs.
+--   admin          everything
+--   staff          WAREHOUSE: stock in/out, shop orders, stock checks,
+--                  products with cost and selling prices, suppliers,
+--                  purchase orders, invoices (view and send)
+--   manager        HEAD OFFICE: stores, food safety and marketing.
+--                  No warehouse, no costs.
+--   store_manager  their store; the only role that places shop orders
+--   store          shop tablet: checks, recipes, manual, campaigns
+--   inspector      read-only food safety records for one store
+-- ======================================================================
+
+-- Warehouse people (and admin). Costs live only in warehouse tables, so
+-- head office and store logins can't read them.
+create or replace function public.is_staff() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('admin','staff'), false)
+$$;
+
+create or replace function public.require_staff() returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_staff() then raise exception 'Only the warehouse or admin can do this.'; end if;
+end $$;
+
+-- Warehouse jobs that used to need a manager (approve a stock check,
+-- record found stock): the warehouse manager does them now.
+create or replace function public.require_manager() returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_staff() then raise exception 'Only the warehouse or admin can do this.'; end if;
+end $$;
+
+create or replace function public.require_admin() returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only an admin can do this.'; end if;
+end $$;
+
+-- Voiding an invoice is a money decision: admin only.
+create or replace function public.void_invoice(p_invoice uuid, p_reason text, p_restock boolean)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare inv public.invoices; l record;
+begin
+  perform public.require_admin();
+  select * into inv from public.invoices where id = p_invoice for update;
+  if not found then raise exception 'Invoice not found'; end if;
+  if inv.status = 'void' then raise exception 'Invoice is already void'; end if;
+  update public.invoices set status = 'void', void_reason = nullif(p_reason, '') where id = p_invoice;
+  if p_restock and inv.dispatch_id is not null then
+    for l in select product_id, qty, unit_cost from public.dispatch_lines where dispatch_id = inv.dispatch_id loop
+      perform public._move_stock(l.product_id, l.qty, 'void_return', inv.id, inv.number || ' void',
+        inv.store_id, null, l.unit_cost, null, 'return');
+    end loop;
+  end if;
+end $$;
+
+-- The warehouse can send invoices, but only admin marks them paid or unpaid.
+create or replace function public.invoice_status_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status is distinct from old.status and auth.uid() is not null and not public.is_admin() then
+    raise exception 'Only an admin can change whether an invoice is paid.';
+  end if;
+  return new;
+end $$;
+create or replace trigger invoice_status_guard before update on public.invoices
+  for each row execute function public.invoice_status_guard();
+
+-- Only store managers place (and cancel) shop orders for their own store.
+create or replace function public.can_order_store(p_store uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() = 'store_manager' and p_store = public.my_store(), false)
+$$;
+
+-- Warehouse writes: the warehouse manager (and admin), not head office.
+alter policy "manager write" on public.products         using (public.is_staff()) with check (public.is_staff());
+alter policy "manager write" on public.product_barcodes using (public.is_staff()) with check (public.is_staff());
+alter policy "manager write" on public.suppliers        using (public.is_staff()) with check (public.is_staff());
+alter policy "manager write" on public.purchase_orders  using (public.is_staff()) with check (public.is_staff());
+alter policy "manager write" on public.po_lines         using (public.is_staff()) with check (public.is_staff());
+alter policy "manager checks" on public.stock_checks    using (public.is_staff()) with check (public.is_staff());
+alter policy "manager invoices" on public.invoices      using (public.is_staff()) with check (public.is_staff());
+-- Stores (margins, invoice emails) and company settings: admin only.
+alter policy "manager write" on public.stores    using (public.is_admin()) with check (public.is_admin());
+alter policy "admin settings" on public.settings using (public.is_admin()) with check (public.is_admin());
+-- Head office still adds recipe photos and photos taken during checks.
+alter policy "staff upload photos" on storage.objects with check (bucket_id = 'photos' and (public.is_staff()
+  or (public.is_manager() and (name like 'checks/%' or name like 'recipes/%'))));

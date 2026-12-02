@@ -1,6 +1,6 @@
 // Shop orders: a store asks the warehouse for stock. The warehouse packs it
 // and books it out through Stock out, which raises the invoice.
-import { sb, q, rpc, state, html, raw, num, money, date, dateTime, badge, busy, fail, toast, modal, isManager, isoDate, addDays } from '../lib.js';
+import { sb, q, rpc, state, html, raw, num, money, date, dateTime, badge, busy, fail, toast, modal, isWarehouse, isoDate, addDays } from '../lib.js';
 import { myStoreId, storeSelect, bindStoreSelect, isStoreRole } from './store-common.js';
 import { refreshCounts } from '../app.js';
 
@@ -11,8 +11,8 @@ const STATUS = {
   cancelled: ['out', 'Cancelled']
 };
 const statusBadge = s => badge(STATUS[s]?.[0] || s, STATUS[s]?.[1] || s);
-const isWarehouse = () => ['admin', 'manager', 'staff'].includes(state.profile.role);
-const canOrder = () => isStoreRole() || isManager();
+// Only store managers place orders; the warehouse packs and sends them.
+const canOrder = () => state.profile.role === 'store_manager';
 
 // Franchise store managers: the price Chai Green charges their store, by product id.
 async function myPrices() {
@@ -47,9 +47,9 @@ async function list(main) {
   if (!store && filter === 'open') query = query.in('status', ['submitted', 'picking']);
   const rows = await q(query);
   main.innerHTML = html`
-    <div class="page-head"><div><h1>${store ? 'Order stock' : 'Shop orders'}</h1>
+    <div class="page-head"><div><h1>${store ? 'Order stock' : 'Shop orders to pack'}</h1>
       <p class="muted">${store ? 'Ask the warehouse for what your shop needs. You can see here when it\'s packed and sent.'
-        : 'Orders from the shops. Pack each one and book it out with Stock out.'}</p></div>
+        : 'Orders sent by the store managers. Open an order, press Start packing, then Book out with Stock out.'}</p></div>
       <div class="btn-row">
         ${store ? '' : html`<select data-filter style="width:auto"><option value="open" ${filter === 'open' ? 'selected' : ''}>Waiting to be sent</option>
           <option value="all" ${filter === 'all' ? 'selected' : ''}>All orders</option></select>`}
@@ -69,7 +69,7 @@ async function list(main) {
 
 // ------------------------------------------------------------------ new order
 async function newOrder(main) {
-  if (!canOrder()) { main.innerHTML = '<div class="notice bad">Only shops and head office can place shop orders.</div>'; return; }
+  if (!canOrder()) { main.innerHTML = '<div class="notice bad">Only store managers can place orders.</div>'; return; }
   const [stores, items] = await Promise.all([
     q(sb.from('stores_public').select('id, name, code').eq('active', true).order('name')),
     rpc('order_catalogue')
@@ -170,7 +170,7 @@ async function detail(main, id) {
   const prices = isStoreRole() ? await myPrices() : null;
   const wh = isWarehouse();
   const open = ['submitted', 'picking'].includes(o.status);
-  const canCancel = open && (wh || o.status === 'submitted');
+  const canCancel = open && (wh || (canOrder() && o.status === 'submitted'));
   main.innerHTML = html`
     <div class="page-head"><div><a href="#/orders">← Orders</a><h1>${o.ref} ${statusBadge(o.status)}</h1>
       <p class="muted">${o.stores?.name} · ordered ${dateTime(o.created_at)} by ${o.ordered_by_name || '—'}

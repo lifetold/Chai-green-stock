@@ -1,6 +1,6 @@
 // Invoices: list, printable invoice, email, mark paid, void, CSV for accounts.
 import { sb, q, rpc, state, html, raw, block, money, num, date, badge, busy, fail, toast, modal, confirmBox,
-  downloadCsv, isoDate, isManager, options } from '../lib.js';
+  downloadCsv, isoDate, isAdmin, isWarehouse, options } from '../lib.js';
 
 export async function render(main, params) {
   if (params[0]) return invoice(main, params[0]);
@@ -9,7 +9,7 @@ export async function render(main, params) {
 
   main.innerHTML = html`
     <div class="page-head"><div><h1>Invoices</h1><p class="muted">Raised automatically when stock is booked out.</p></div>
-      <div class="btn-row"><button class="btn" data-csv>Export for accounts (CSV)</button></div></div>
+      ${isAdmin() ? html`<div class="btn-row"><button class="btn" data-csv>Export for accounts (CSV)</button></div>` : ''}</div>
     <div class="card"><div class="grid three">
       <label>Status<select name="status"><option value="">All</option><option value="unpaid">Unpaid</option><option value="overdue">Overdue</option><option value="paid">Paid</option><option value="void">Void</option></select></label>
       <label>Store<select name="store">${raw(options(stores, filt.get('store'), { blank: 'All stores' }))}</select></label>
@@ -45,7 +45,7 @@ export async function render(main, params) {
   await load();
 
   // Xero-style sales invoice import: one row per line.
-  $('[data-csv]').onclick = e => busy(e.target, async () => {
+  if ($('[data-csv]')) $('[data-csv]').onclick = e => busy(e.target, async () => {
     const ids = rows.filter(r => r.status !== 'void').map(r => r.id);
     if (!ids.length) return toast('No invoices to export.');
     const lines = await q(sb.from('invoice_lines').select('*').in('invoice_id', ids));
@@ -77,9 +77,9 @@ async function invoice(main, id) {
       <div class="btn-row">
         <button class="btn primary" data-print>Print / save PDF</button>
         <button class="btn" data-email>Email to store</button>
-        ${isManager() && inv.status === 'unpaid' ? html`<button class="btn" data-paid>Mark paid</button>` : ''}
-        ${isManager() && inv.status === 'paid' ? html`<button class="btn" data-unpaid>Mark unpaid</button>` : ''}
-        ${isManager() && inv.status !== 'void' ? html`<button class="btn danger" data-void>Void</button>` : ''}
+        ${isAdmin() && inv.status === 'unpaid' ? html`<button class="btn" data-paid>Mark paid</button>` : ''}
+        ${isAdmin() && inv.status === 'paid' ? html`<button class="btn" data-unpaid>Mark unpaid</button>` : ''}
+        ${isAdmin() && inv.status !== 'void' ? html`<button class="btn danger" data-void>Void</button>` : ''}
       </div></div>
     ${inv.status !== 'unpaid' || overdue ? html`<div class="no-print notice ${inv.status === 'paid' ? 'ok' : 'bad'}">
       ${inv.status === 'paid' ? `Paid ${date(inv.paid_at)}${inv.payment_ref ? ' · ' + inv.payment_ref : ''}` : ''}
@@ -118,7 +118,7 @@ async function invoice(main, id) {
       lines.map(l => `${num(l.qty)} x ${l.description} @ ${money(l.unit_price)}`).join('\n') +
       `\n\nTotal (inc VAT): ${money(inv.total)}\n\n${S.bank_details ? 'Payment details:\n' + S.bank_details + '\nReference: ' + inv.number + '\n\n' : ''}Thank you,\n${S.company_name}`;
     location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(`Invoice ${inv.number} from ${S.company_name}`)}&body=${encodeURIComponent(body)}`;
-    if (isManager() && !inv.emailed_at) await sb.from('invoices').update({ emailed_at: new Date().toISOString() }).eq('id', id);
+    if (isWarehouse() && !inv.emailed_at) await sb.from('invoices').update({ emailed_at: new Date().toISOString() }).eq('id', id);
   };
   const paid = $('[data-paid]');
   if (paid) paid.onclick = () => {

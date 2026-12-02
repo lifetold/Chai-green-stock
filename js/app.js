@@ -34,8 +34,8 @@ const ROUTES = {
 
 // One menu, filtered by job. Each item: [route, icon, label, badge key, roles who see it].
 // A heading is [title] and shows only if something under it is visible.
-const W = ['admin', 'staff'];                  // warehouse
-const HO = ['admin', 'manager'];               // head office (stores, food safety, marketing)
+const W = ['admin', 'manager', 'staff'];       // warehouse (head office too)
+const HO = ['admin', 'manager'];               // head office only (stores, food safety, marketing)
 const SM = ['store_manager'];                  // store manager
 const SHOP = ['store_manager', 'store'];       // store manager and shop tablet
 const EVERYONE = ['admin', 'staff', 'manager', 'store_manager', 'store', 'inspector'];
@@ -87,12 +87,12 @@ const NAV = [
   ['help', '❓', 'How to use the app', null, EVERYONE]
 ];
 // Pages reached from inside other pages (not in the menu).
-const EXTRA_PAGES = { admin: ['product'], staff: ['product'] };
+const EXTRA_PAGES = { admin: ['product'], manager: ['product'], staff: ['product'] };
 // Where each job starts.
-const HOME = { admin: '', staff: '', manager: 'safety', store_manager: 'checks', store: 'checks', inspector: 'records' };
+const HOME = { admin: '', staff: '', manager: '', store_manager: 'checks', store: 'checks', inspector: 'records' };
 const QUICK = {
   staff: [['', '🏠', 'Home'], ['goods-in', '📥', 'Stock in'], ['dispatch', '📤', 'Stock out'], ['orders', '🛒', 'Orders'], ['stock', '📦', 'Products']],
-  manager: [['safety', '🛡️', 'Stores'], ['checks', '✔️', 'Checks'], ['records', '🗂️', 'Records'], ['marketing', '📣', 'Marketing']],
+  manager: [['', '🏠', 'Home'], ['goods-in', '📥', 'Stock in'], ['dispatch', '📤', 'Stock out'], ['stock', '📦', 'Products'], ['safety', '🛡️', 'Stores']],
   store_manager: [['checks', '✔️', 'Checks'], ['orders', '🛒', 'Order'], ['records', '🗂️', 'Records'], ['recipes', '🍰', 'Recipes'], ['manual', '📘', 'Manual']],
   store: [['checks', '✔️', 'Checks'], ['records', '🗂️', 'Records'], ['recipes', '🍰', 'Recipes'], ['manual', '📘', 'Manual']],
   inspector: [['records', '🗂️', 'Records'], ['recipes/allergens', '⚠️', 'Allergens'], ['recipes', '🍰', 'Recipes']]
@@ -268,10 +268,6 @@ export async function refreshCounts() {
     try { seen = localStorage.getItem('cg-marketing-seen') || seen; } catch (e) { /* private mode */ }
     const { count } = await sb.from('marketing_campaigns').select('id', { count: 'exact', head: true }).gt('created_at', seen);
     setCount('marketing', count || 0);
-    return;
-  }
-  if (isManager() && !isWarehouse()) {   // head office
-    setCount('marketing', await q(sb.rpc('open_marketing_requests')).catch(() => 0));
     return;
   }
   if (!isWarehouse()) return;

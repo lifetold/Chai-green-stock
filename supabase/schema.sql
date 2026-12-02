@@ -1826,18 +1826,18 @@ grant execute on function public.company_details() to authenticated;
 --   staff          WAREHOUSE: stock in/out, shop orders, stock checks,
 --                  products with cost and selling prices, suppliers,
 --                  purchase orders, invoices (view and send)
---   manager        HEAD OFFICE: stores, food safety and marketing.
---                  No warehouse, no costs.
+--   manager        HEAD OFFICE: the whole warehouse (including setting
+--                  costs) plus stores, food safety and marketing.
 --   store_manager  their store; the only role that places shop orders
 --   store          shop tablet: checks, recipes, manual, campaigns
 --   inspector      read-only food safety records for one store
 -- ======================================================================
 
--- Warehouse people (and admin). Costs live only in warehouse tables, so
--- head office and store logins can't read them.
+-- Warehouse, head office and admin. Costs live only in warehouse tables, so
+-- store logins and inspectors can't read them.
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce(public.my_role() in ('admin','staff'), false)
+  select coalesce(public.my_role() in ('admin','manager','staff'), false)
 $$;
 
 create or replace function public.require_staff() returns void
@@ -1897,7 +1897,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(public.my_role() = 'store_manager' and p_store = public.my_store(), false)
 $$;
 
--- Warehouse writes: the warehouse manager (and admin), not head office.
+-- Warehouse writes: the warehouse, head office and admin.
 alter policy "manager write" on public.products         using (public.is_staff()) with check (public.is_staff());
 alter policy "manager write" on public.product_barcodes using (public.is_staff()) with check (public.is_staff());
 alter policy "manager write" on public.suppliers        using (public.is_staff()) with check (public.is_staff());

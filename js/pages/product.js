@@ -53,7 +53,7 @@ export async function render(main, params) {
       <h2>${isNew ? 'Add a product' : 'Change product details and prices'}</h2>
       ${field('name', 'Product name', 'required')}
       <h3>Prices</h3>
-      <p class="muted">Only the warehouse and admin can see the cost price. Franchise stores see the selling price.</p>
+      <p class="muted">Only the warehouse, head office and admin can see the cost price. Franchise stores see the selling price.</p>
       <div class="grid three">
         ${field('cost_price', 'Cost price £', 'type="number" step="0.0001" min="0" inputmode="decimal"', 'per unit, ex VAT')}
         ${field('sell_price', 'Selling price to franchise stores £', 'type="number" step="0.01" min="0" inputmode="decimal"', 'leave blank to use cost + margin')}

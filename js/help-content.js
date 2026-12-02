@@ -4,7 +4,7 @@
 // Roles: admin, staff (warehouse), manager (head office), store_manager, store (shop tablet), inspector.
 
 const ALL = ['admin', 'staff', 'manager', 'store_manager', 'store', 'inspector'];
-const WAREHOUSE = ['admin', 'staff'];
+const WAREHOUSE = ['admin', 'manager', 'staff'];
 const HEAD_OFFICE = ['admin', 'manager'];
 const SHOP = ['store_manager', 'store'];
 
@@ -79,8 +79,8 @@ export const HELP = [
       'Open Products & prices and press + Add a product. Or scan it in at Stock in: the app offers to add it.',
       'Fill in the name, cost price, selling price, supplier and how it is counted (each, case, kg…).'] },
     { q: 'Who can see the prices', steps: [
-      'Only the warehouse and admin can see cost prices.',
-      'Franchise store managers see only the selling price to their store. Company stores, shop tablets and head office see no prices.'] }
+      'Only the warehouse, head office and admin can see cost prices.',
+      'Franchise store managers see only the selling price to their store. Company stores and shop tablets see no prices.'] }
   ] },
   { title: 'Reordering from suppliers', who: WAREHOUSE, topics: [
     { q: 'Ordering more stock', steps: [
@@ -100,7 +100,7 @@ export const HELP = [
   // ------------------------------------------------------------ head office
   { title: 'Stores and food safety', who: HEAD_OFFICE, topics: [
     { q: 'All stores overview', steps: [
-      'Your home page shows every store\'s checks today, including any done too quickly (marked rushed).',
+      'All stores overview shows every store\'s checks today, including any done too quickly (marked rushed).',
       'Tap a score to open that check\'s full record.'] },
     { q: 'Checks, records and checklists', steps: [
       'Today\'s checks: choose a store to see or do its checks.',

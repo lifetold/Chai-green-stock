@@ -9,10 +9,10 @@ export const sb = configured
 
 // Signed-in user's profile and the company settings row.
 export const state = { user: null, profile: null, settings: null };
-// Head office (stores, food safety, marketing). Not the warehouse, no costs.
+// Head office (stores, food safety, marketing, and the whole warehouse).
 export const isManager = () => ['admin', 'manager'].includes(state.profile?.role);
-// Warehouse (stock, costs and selling prices).
-export const isWarehouse = () => ['admin', 'staff'].includes(state.profile?.role);
+// Can use the warehouse, including costs and selling prices: warehouse, head office, admin.
+export const isWarehouse = () => ['admin', 'manager', 'staff'].includes(state.profile?.role);
 export const isAdmin = () => state.profile?.role === 'admin';
 
 // ------------------------------------------------------------------ data
@@ -33,8 +33,8 @@ function cleanError(msg) {
 }
 
 export async function loadSettings() {
-  // Only the warehouse and admin read the full settings (margins); everyone else gets the company details.
-  state.settings = ['admin', 'staff'].includes(state.profile?.role)
+  // Warehouse, head office and admin read the full settings (margins); store logins get the company details.
+  state.settings = ['admin', 'manager', 'staff'].includes(state.profile?.role)
     ? await q(sb.from('settings').select('*').eq('id', 1).single())
     : (await q(sb.rpc('company_details'))) || {};
   return state.settings;
